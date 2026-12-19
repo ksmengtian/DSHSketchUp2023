@@ -4,7 +4,7 @@
 
 [中文说明](README.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/ksmengtian/DSHSketchUp2023/issues)
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Declared DSH compatibility**: DeepSeek Harness `0.3.0-rc.4` (`package.json` → `engines.dsh: ^0.3.0-rc.4`)
 - **Verified here**: DSH `0.3.0-rc.4`, SketchUp Pro 2023 `23.0.367`, Ruby `2.7.2`, Windows 11
 - **GitHub topics / keywords**: `dsh-plugin`, `deepseek-harness`, `dsh`, `harness`, `sketchup`, `sketchup-2023`, `3d-modeling`, `parametric-design`
@@ -43,7 +43,7 @@ Enable **DSHSketchUp2023** after installation. If an older `dsh-su` bundle is in
 
 ### Option B — offline release asset (no Git needed)
 
-Download `dsh-sketchup-2023-1.0.0.tgz` from [Releases](https://github.com/ksmengtian/DSHSketchUp2023/releases), then pass its absolute local path to the DSH plugin installer.
+Download `dsh-sketchup-2023-1.0.1.tgz` from [Releases](https://github.com/ksmengtian/DSHSketchUp2023/releases), then pass its absolute local path to the DSH plugin installer.
 
 ### Requirements
 
@@ -82,7 +82,7 @@ Full key list and Chinese documentation: [README.md](README.md).
 ## Limitations
 
 - Only Windows + SketchUp Pro 2023 is verified; other SketchUp versions may work but are untested.
-- The bridge has **no authentication** and listens on local loopback only. Treat it as a local development tool for the same Windows user.
+- The bridge listens only on `127.0.0.1:47311`, the communication port agreed between DSH and SketchUp. Connections do not require a username, password, or token; treat it as a local development tool for the same Windows user.
 - One SketchUp instance per machine can own port `47311`.
 - `su_ensure(fresh: true)` clears the active document; only use it deliberately.
 - Geometry only: no structural capacity, connection design or code-compliance verification.
@@ -99,4 +99,4 @@ When releasing a new version, update `package.json` `version`, `sketchup/dsh_su_
 
 ## Credits
 
-Based on [summersummer-liu/dsh-su](https://github.com/summersummer-liu/dsh-su) 0.1.1 (MIT). Changes in DSHSketchUp2023 1.0.0: renamed bundle/brand, declared DSH 0.3.0-rc.4 compatibility, fixed the `su_ensure`/`su_stop` output schemas for DSH 0.3, added Chinese/English metadata and docs, original icon, Harness tags, tests, examples and release maintenance notes. The internal `dsh_su_bridge` SketchUp extension, `su_*` tool names and `su_kit` kit are retained for drop-in compatibility.
+Based on [summersummer-liu/dsh-su](https://github.com/summersummer-liu/dsh-su) 0.1.1 (MIT). DSHSketchUp2023 1.0.0: renamed bundle/brand, declared DSH 0.3.0-rc.4 compatibility, fixed the `su_ensure`/`su_stop` output schemas for DSH 0.3, added Chinese/English metadata and docs, original icon, Harness tags, tests, examples and release maintenance notes. 1.0.1: clarified the workspace-path and local-port description in the plugin description and README. The internal `dsh_su_bridge` SketchUp extension, `su_*` tool names and `su_kit` kit are retained for drop-in compatibility.

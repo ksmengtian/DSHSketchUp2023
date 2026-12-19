@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSHSketchUp2023",
-    "description": "DeepSeek Harness × SketchUp 2023 bridge. Ask in chat to model in SketchUp; the agent drives a live SketchUp Pro 2023 session on Windows with 8 su_* tools for Ruby scripting, parametric modeling, .skp save and viewport capture. Bundles the DSH Bridge extension, su_kit and the sketchup-modeling skill. Paths stay inside the session workspace by default; the bridge listens only on 127.0.0.1:47311 without authentication. Turning the plugin off removes its tools and skill. Declared for DeepSeek Harness 0.3.0-rc.4 (engines.dsh: ^0.3.0-rc.4).",
+    "description": "DeepSeek Harness × SketchUp 2023 bridge. Ask in chat to model in SketchUp; the agent drives a live SketchUp Pro 2023 session on Windows with 8 su_* tools for Ruby scripting, parametric modeling, .skp save and viewport capture. Bundles the DSH Bridge extension, su_kit and the sketchup-modeling skill. Paths stay inside the session workspace by default. The bridge listens only on 127.0.0.1:47311, the communication port agreed between DSH and SketchUp; connections do not require a username, password, or token. Turning the plugin off removes its tools and skill. Declared for DeepSeek Harness 0.3.0-rc.4 (engines.dsh: ^0.3.0-rc.4).",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "dsh-sketchup-2023",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "DSHSketchUp2023：面向 DeepSeek Harness 的 SketchUp 2023 桥接插件。AI 可直接驱动运行中的 SketchUp 建模、执行 Ruby 脚本、保存 .skp 与截图；内置 su_kit 量模工具和 sketchup-modeling 技能。",
   "type": "module",
   "main": "index.js",

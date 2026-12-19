@@ -10,7 +10,7 @@ const pkg = readJson('package.json')
 
 // Package identity and Harness compatibility.
 assert.equal(pkg.name, 'dsh-sketchup-2023')
-assert.equal(pkg.version, '1.0.0')
+assert.equal(pkg.version, '1.0.1')
 assert.equal(pkg.engines?.dsh, '^0.3.0-rc.4')
 assert.equal(pkg.engines?.node, '>=22.12.0')
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')

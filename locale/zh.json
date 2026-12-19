@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSHSketchUp2023",
-    "description": "DSH × SketchUp 2023 桥接插件：在对话中直接说“用 SketchUp 建……”，智能体即可用 8 个 su_* 工具驱动运行中的 SketchUp 2023（Windows / SketchUp Pro 2023），执行 Ruby 脚本与参数化建模、保存 .skp 并截取视口截图。内置 DSH Bridge 扩展、su_kit 工具包和 sketchup-modeling 技能；路径默认限于当前会话工作区，桥接仅监听本机 127.0.0.1:47311 且无认证；关闭插件后这些工具与技能不再提供。兼容 DeepSeek Harness 0.3.0-rc.4（engines.dsh: ^0.3.0-rc.4）。",
+    "description": "DSH × SketchUp 2023 桥接插件：在对话中直接说“用 SketchUp 建……”，智能体即可用 8 个 su_* 工具驱动运行中的 SketchUp 2023（Windows / SketchUp Pro 2023），执行 Ruby 脚本与参数化建模、保存 .skp 并截取视口截图。内置 DSH Bridge 扩展、su_kit 工具包和 sketchup-modeling 技能；路径默认限于当前会话工作区，桥接仅监听本机 127.0.0.1:47311 DSH 和 SketchUp 之间约定的通信端口，连接时不需要用户名、密码或令牌。关闭插件后这些工具与技能不再提供。兼容 DeepSeek Harness 0.3.0-rc.4（engines.dsh: ^0.3.0-rc.4）。",
     "detail": "docs/DETAIL.zh.md"
   }
 }
