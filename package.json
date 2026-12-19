@@ -1,0 +1,82 @@
+{
+  "name": "dsh-sketchup-2023",
+  "version": "1.0.0",
+  "description": "DSHSketchUp2023：面向 DeepSeek Harness 的 SketchUp 2023 桥接插件。AI 可直接驱动运行中的 SketchUp 建模、执行 Ruby 脚本、保存 .skp 与截图；内置 su_kit 量模工具和 sketchup-modeling 技能。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "lib",
+    "sketchup",
+    "skills",
+    "scripts",
+    "locale",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "docs",
+    "examples"
+  ],
+  "scripts": {
+    "test": "node test/unit.mjs && node test/manifest.mjs",
+    "test:live": "node test/integration.mjs",
+    "build-artifacts": "python scripts/build-artifacts.py"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "harness",
+    "sketchup",
+    "sketchup-plugin",
+    "sketchup-2023",
+    "3d-modeling",
+    "parametric-design",
+    "staircase",
+    "bridge"
+  ],
+  "license": "MIT",
+  "author": "ksmengtian",
+  "contributors": [
+    "summersummer-liu (original dsh-su)"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ksmengtian/DSHSketchUp2023.git"
+  },
+  "homepage": "https://github.com/ksmengtian/DSHSketchUp2023#readme",
+  "bugs": {
+    "url": "https://github.com/ksmengtian/DSHSketchUp2023/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=22.12.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "^3.20.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  }
+}

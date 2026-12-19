@@ -1,0 +1,23 @@
+# DSHSketchUp2023 插件注册（DeepSeek Harness 0.3.0-rc.4）
+#
+# 默认自动探测 SketchUp 2023 的安装路径和中文模板。
+# 如果您的 SketchUp 装在别的位置，可在 DSH 配置目录（profile）的 cordis.patch.yml
+# 中覆盖 sketchupExecutable / templatePath，例如：
+#
+#   - id: dsh-sketchup-2023
+#     name: dsh-sketchup-2023
+#     config:
+#       sketchupExecutable: 'C:\Program Files\SketchUp\SketchUp 2023\SketchUp.exe'
+#       templatePath: 'C:\Program Files\SketchUp\SketchUp 2023\Resources\zh-CN\Templates\Temp01a - Simple.skp'
+- insert:
+    - id: dsh-sketchup-2023
+      name: dsh-sketchup-2023
+      config:
+        host: '127.0.0.1'
+        port: 47311
+        timeoutMs: 180000
+        launchTimeoutMs: 240000
+        maxOutputChars: 20000
+        restrictToWorkspace: true
+        autoInstallExtension: true
+        registerSkill: true
