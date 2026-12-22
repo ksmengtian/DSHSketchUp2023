@@ -24,7 +24,7 @@ begin
                             '让 DSH 智能体检查模型、执行 Ruby 建模、保存 .skp 并截取视口。 ' \
                             'Local TCP bridge between SketchUp and DeepSeek Harness (DSH).'
     extension.creator = 'DSH'
-    extension.copyright = 'MIT'
+    extension.copyright = 'MITNC-1.0'
     Sketchup.register_extension(extension, true)
     file_loaded(__FILE__)
   end

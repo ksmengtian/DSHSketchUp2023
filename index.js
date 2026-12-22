@@ -2,6 +2,7 @@
 // DSHSketchUp2023 — DeepSeek Harness ↔ SketchUp 2023 bridge plugin
 // 由 ksmengtian 维护；基于 summersummer-liu 的 MIT 开源项目 dsh-su 0.1.1 改写。
 // 1.0.1：更新插件说明中的本地端口与连接表述，运行时逻辑不变。
+// 1.0.2：许可更新为 MITNC-1.0（上游 dsh-su 原代码仍为 MIT），运行时逻辑不变。
 // ----------------------------------------------------------------------------
 // Provides DSH tools that drive a live SketchUp session over the bundled
 // "DSH Bridge" SketchUp extension (TCP JSON lines, default 127.0.0.1:47311).

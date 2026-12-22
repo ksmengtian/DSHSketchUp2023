@@ -10,7 +10,7 @@ const pkg = readJson('package.json')
 
 // Package identity and Harness compatibility.
 assert.equal(pkg.name, 'dsh-sketchup-2023')
-assert.equal(pkg.version, '1.0.1')
+assert.equal(pkg.version, '1.0.2')
 assert.equal(pkg.engines?.dsh, '^0.3.0-rc.4')
 assert.equal(pkg.engines?.node, '>=22.12.0')
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
@@ -19,16 +19,27 @@ for (const keyword of ['dsh-plugin', 'deepseek-harness', 'dsh', 'harness', 'sket
   assert.ok(pkg.keywords.includes(keyword), `missing keyword ${keyword}`)
 }
 assert.equal(pkg.repository?.url, 'git+https://github.com/ksmengtian/DSHSketchUp2023.git')
-assert.equal(pkg.license, 'MIT')
+assert.equal(pkg.license, 'SEE LICENSE IN LICENSE')
 
 // Exports used by DSH to display metadata, details, icon and patch without loading runtime code.
 assert.equal(pkg.exports['.'], './index.js')
 assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
 assert.equal(pkg.exports['./icon'], './icon.svg')
 assert.equal(pkg.exports['./cordis.patch.yml'], './cordis.patch.yml')
-for (const entry of ['index.js', 'cordis.patch.yml', 'locale', 'icon.svg', 'docs', 'lib', 'sketchup', 'skills', 'README.md', 'CHANGELOG.md', 'LICENSE']) {
+for (const entry of ['index.js', 'cordis.patch.yml', 'locale', 'icon.svg', 'docs', 'lib', 'sketchup', 'skills', 'README.md', 'CHANGELOG.md', 'LICENSE', 'LICENSES', 'NOTICE.md']) {
   assert.ok(pkg.files.includes(entry), `files missing ${entry}`)
 }
+
+// License: MITNC-1.0 for this project's changes; upstream dsh-su MIT notice retained.
+const licenseText = readFileSync(join(ROOT, 'LICENSE'), 'utf8')
+assert.match(licenseText, /^MIT \+ NO CLAUDE License \(MITNC-1\.0\)/)
+assert.ok(licenseText.includes('SPDX-License-Identifier: LicenseRef-MITNC-1.0'))
+assert.ok(licenseText.includes('Copyright (c) 2026 ksmengtian'))
+assert.ok(licenseText.includes('NO CLAUDE EXCLUSION'))
+const upstreamLicense = readFileSync(join(ROOT, 'LICENSES', 'dsh-su-MIT.txt'), 'utf8')
+assert.match(upstreamLicense, /^MIT License/)
+assert.ok(upstreamLicense.includes('Copyright (c) 2026 dsh-su contributors'))
+assert.ok(existsSync(join(ROOT, 'NOTICE.md')))
 
 // Chinese and English display metadata + a one-image detail document each.
 for (const lang of ['zh', 'en']) {

@@ -35,11 +35,14 @@ with zipfile.ZipFile(RBZ, "w", zipfile.ZIP_DEFLATED) as zf:
     for file in sorted((PKG / "sketchup" / "dsh_su_bridge").rglob("*")):
         if file.is_file():
             zf.write(file, Path("dsh_su_bridge") / file.relative_to(PKG / "sketchup" / "dsh_su_bridge"))
+    # Keep the project licence, NOTICE and upstream MIT notice with the standalone extension archive.
+    for extra in ["LICENSE", "NOTICE.md", "LICENSES/dsh-su-MIT.txt"]:
+        zf.write(PKG / extra, extra)
 
 # --- DSH plugin package ------------------------------------------------------
 INCLUDE = ["package.json", "index.js", "cordis.patch.yml", "README.md", "README.en.md",
-           "CHANGELOG.md", "LICENSE", "icon.svg"]
-INCLUDE_DIRS = ["lib", "sketchup", "skills", "scripts", "locale", "docs", "examples"]
+           "CHANGELOG.md", "LICENSE", "NOTICE.md", "icon.svg"]
+INCLUDE_DIRS = ["lib", "sketchup", "skills", "scripts", "locale", "docs", "examples", "LICENSES"]
 with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as zf:
     for name in INCLUDE:
         path = PKG / name
