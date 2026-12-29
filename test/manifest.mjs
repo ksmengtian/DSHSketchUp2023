@@ -10,9 +10,11 @@ const pkg = readJson('package.json')
 
 // Package identity and Harness compatibility.
 assert.equal(pkg.name, 'dsh-sketchup-2023')
-assert.equal(pkg.version, '1.0.2')
-assert.equal(pkg.engines?.dsh, '^0.3.0-rc.4')
+assert.equal(pkg.version, '1.0.3')
+assert.equal(pkg.engines?.dsh, '^0.4.0-rc.1')
 assert.equal(pkg.engines?.node, '>=22.12.0')
+assert.equal(pkg.peerDependencies?.['@deepseek-ai/dsh-tools'], '^0.4.0-rc.1')
+assert.equal(pkg.peerDependencies?.['@deepseek-ai/schemastery'], '^3.21.0')
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
 assert.ok(existsSync(join(ROOT, 'cordis.patch.yml')))
 for (const keyword of ['dsh-plugin', 'deepseek-harness', 'dsh', 'harness', 'sketchup', 'sketchup-2023', 'parametric-design']) {
@@ -46,7 +48,7 @@ for (const lang of ['zh', 'en']) {
   const locale = readJson(`locale/${lang}.json`)
   assert.equal(locale.meta?.title, 'DSHSketchUp2023')
   assert.ok(locale.meta.description.includes('SketchUp 2023'))
-  assert.ok(locale.meta.description.includes('0.3.0-rc.4'))
+  assert.ok(locale.meta.description.includes('0.4.0-rc.1'))
   assert.ok(locale.meta.description.length > 80)
   const detailRel = locale.meta.detail
   assert.match(detailRel, /^docs\/DETAIL(\.zh)?\.md$/)

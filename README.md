@@ -4,9 +4,9 @@
 
 [English](README.en.md) · [更新记录](CHANGELOG.md) · [问题反馈](https://github.com/ksmengtian/DSHSketchUp2023/issues)
 
-- **当前版本**：`1.0.2`
-- **声明适配的 Harness 版本**：DeepSeek Harness `0.3.0-rc.4`（`package.json` → `engines.dsh`: `^0.3.0-rc.4`）
-- **本版实测环境**：DSH `0.3.0-rc.4` · SketchUp Pro 2023 `23.0.367` · Ruby `2.7.2` · Windows 11
+- **当前版本**：`1.0.3`
+- **声明适配的 Harness 版本**：DeepSeek Harness `0.4.0-rc.1`（`package.json` → `engines.dsh`: `^0.4.0-rc.1`）
+- **本版实测环境**：DSH `0.4.0-rc.1` · SketchUp Pro 2023 `23.0.367` · Ruby `2.7.2` · Windows 11
 - **仓库 Topics**：`dsh-plugin`、`deepseek-harness`、`dsh`、`sketchup`、`sketchup-2023`、`3d-modeling`、`parametric-design`
 - **许可证**：本仓库的新增与修改采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)；上游 [summersummer-liu/dsh-su](https://github.com/summersummer-liu/dsh-su) 的原代码仍按 MIT 授权，其版权声明与许可全文见 [LICENSES/dsh-su-MIT.txt](LICENSES/dsh-su-MIT.txt)，许可范围说明见 [NOTICE.md](NOTICE.md)
 
@@ -52,11 +52,11 @@
 
 ### 方式 B：从 GitHub Release 的离线包安装（不需要 Git）
 
-1. 打开 [Releases](https://github.com/ksmengtian/DSHSketchUp2023/releases)，下载 `dsh-sketchup-2023-1.0.2.tgz`；
+1. 打开 [Releases](https://github.com/ksmengtian/DSHSketchUp2023/releases)，下载 `dsh-sketchup-2023-1.0.3.tgz`；
 2. 在 DSH 的 **插件（Plugins）** 页面选择添加插件，把下载好的 `.tgz` 的绝对路径作为安装源输入，例如：
 
    ```text
-   C:\Users\你的用户名\Downloads\dsh-sketchup-2023-1.0.2.tgz
+   C:\Users\你的用户名\Downloads\dsh-sketchup-2023-1.0.3.tgz
    ```
 
 3. 安装成功后启用 **DSHSketchUp2023**。
@@ -73,7 +73,7 @@ Agent 会先调用 `su_status`，再调用 `su_ensure`：自动把自带的 `DSH
 
 - Windows 10 / 11；
 - SketchUp Pro **2023**（在 `23.0.367` 上实测；中文版模板 `zh-CN` 会自动探测，其他语言模板也有回退）；
-- DeepSeek Harness `0.3.0-rc.4`（`engines.dsh` 声明范围 `^0.3.0-rc.4`）；
+- DeepSeek Harness `0.4.0-rc.1`（`engines.dsh` 声明范围 `^0.4.0-rc.1`）；
 - Node.js ≥ 22.12（DSH 桌面版自带运行时）。
 
 ## 怎么用
@@ -170,7 +170,7 @@ su_run(script: "examples/parametric-stair/tasks/straight_stair.rb",
 - 桥接仅监听本机 `127.0.0.1:47311`，它是 DSH 和 SketchUp 之间约定的通信端口，连接时不需要用户名、密码或令牌；请把它当作同一 Windows 用户下的本机开发工具使用。
 - 一台机器只能有一个 SketchUp 实例拥有端口 `47311`；其他实例需要重启/退出才能接管。
 - `su_ensure(fresh: true)` 会清空当前文档内容，只在明确要重置时使用。
-- 如果 SketchUp 已经打开的是旧版扩展（例如早期测试版的 0.1.1），需要更新扩展或重启 SketchUp，让它加载新版 `DSH Bridge`。`su_ensure` 会自动把磁盘上的扩展更新为 1.0.2。
+- 如果 SketchUp 已经打开的是旧版扩展（例如早期测试版的 0.1.1），需要更新扩展或重启 SketchUp，让它加载新版 `DSH Bridge`。`su_ensure` 会自动把磁盘上的扩展更新为 1.0.3。
 - 生成的模型只是几何模型，不含结构计算、承载力、连接节点、规范合规结论；实际工程请另行校核。
 
 ## 目录结构
@@ -215,25 +215,25 @@ DSHSketchUp2023/
   ```
 
   会在 `dist/` 生成：
-  - `dsh-sketchup-2023-1.0.2.zip`：可手动解压或给本地路径安装的 DSH 插件包；
-  - `dsh-sketchup-2023-sketchup-1.0.2.rbz`：可单独用 SketchUp Extension Manager 安装的扩展包。
+  - `dsh-sketchup-2023-1.0.3.zip`：可手动解压或给本地路径安装的 DSH 插件包；
+  - `dsh-sketchup-2023-sketchup-1.0.3.rbz`：可单独用 SketchUp Extension Manager 安装的扩展包。
 
 - 发新版时：改 `package.json` 的 `version`、同步 `sketchup/dsh_su_bridge/VERSION`、更新 `CHANGELOG.md`，在 GitHub 发布对应 tag 和 Release（附 `.tgz` / `.rbz` 资产）。
 
 ## 社区发现与兼容声明
 
 - **GitHub Topic**：仓库已设置 `dsh-plugin`（官方建议的发现标签），并附带 `deepseek-harness`、`dsh`、`sketchup`、`sketchup-2023`、`3d-modeling`、`parametric-design` 等标签，方便 DSH 插件市场、聚合站和社区索引扫描收录。
-- **Harness 版本**：`package.json` → `engines.dsh` 声明为 `^0.3.0-rc.4`，本版在 DSH 0.3.0-rc.4 上安装运行验证；社区索引/插件页可据此显示兼容性。`keywords` 中带 `dsh-plugin`、`deepseek-harness`、`dsh`、`harness` 关键词。
+- **Harness 版本**：`package.json` → `engines.dsh` 声明为 `^0.4.0-rc.1`，本版在 DSH 0.4.0-rc.1 上安装运行验证；社区索引/插件页可据此显示兼容性。`keywords` 中带 `dsh-plugin`、`deepseek-harness`、`dsh`、`harness` 关键词。
 - 如果您是市场维护者或索引作者：安装 spec 可使用 `github:ksmengtian/DSHSketchUp2023` 或 Release 中的 `.tgz` 资产。
 
 ## 致谢与许可
 
 本项目基于 [summersummer-liu/dsh-su](https://github.com/summersummer-liu/dsh-su) 0.1.1 改写而来，保留原 `su_*` 工具名、`su_kit` 和 `dsh_su_bridge` SketchUp 扩展以保持兼容。上游 `dsh-su` 原代码仍按 MIT License 授权，其版权声明与许可全文保留在 `LICENSES/dsh-su-MIT.txt`；ksmengtian 的新增与修改按 MITNC-1.0 授权，全文见 `LICENSE`，范围说明见 `NOTICE.md`。主要改动：
 
-1. 插件更名为 **DSHSketchUp2023**（包名 `dsh-sketchup-2023`），当前版本 `1.0.2`；
-2. 声明 DSH `engines.dsh: ^0.3.0-rc.4` 并修复 DSH 0.3 下的两处输出 schema（`su_ensure` 的 `ping`、`su_stop` 的 `quit`）；
+1. 插件更名为 **DSHSketchUp2023**（包名 `dsh-sketchup-2023`），当前版本 `1.0.3`；
+2. 1.0.0 修复 DSH 0.3 下的两处输出 schema（`su_ensure` 的 `ping`、`su_stop` 的 `quit`）；1.0.3 将 `engines.dsh` 升级为 `^0.4.0-rc.1`，改用 `ctx.workingDirectory.get(session)` 获取当前会话工作区，保留 `session.header.cwd` 作为回退；
 3. 增加完整中文 README、中文/英文插件管理器元数据（`locale/*.json`）、中文详情文档、功能示例图和原创图标；
 4. 完善 Harness 标签、版本元数据、测试和 GitHub 维护/发布说明；
-5. 内置 SketchUp 扩展版本同步为当前插件版本（`1.0.2`，功能代码保持同一套桥接实现）。
+5. 内置 SketchUp 扩展版本同步为当前插件版本（`1.0.3`，功能代码保持同一套桥接实现）。
 
 许可证：[MITNC-1.0](LICENSE) · [上游 dsh-su MIT 许可](LICENSES/dsh-su-MIT.txt) · [NOTICE](NOTICE.md)。

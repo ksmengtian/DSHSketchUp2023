@@ -4,9 +4,9 @@
 
 [中文说明](README.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/ksmengtian/DSHSketchUp2023/issues)
 
-- **Version**: `1.0.2`
-- **Declared DSH compatibility**: DeepSeek Harness `0.3.0-rc.4` (`package.json` → `engines.dsh: ^0.3.0-rc.4`)
-- **Verified here**: DSH `0.3.0-rc.4`, SketchUp Pro 2023 `23.0.367`, Ruby `2.7.2`, Windows 11
+- **Version**: `1.0.3`
+- **Declared DSH compatibility**: DeepSeek Harness `0.4.0-rc.1` (`package.json` → `engines.dsh: ^0.4.0-rc.1`)
+- **Verified here**: DSH `0.4.0-rc.1`, SketchUp Pro 2023 `23.0.367`, Ruby `2.7.2`, Windows 11
 - **GitHub topics / keywords**: `dsh-plugin`, `deepseek-harness`, `dsh`, `harness`, `sketchup`, `sketchup-2023`, `3d-modeling`, `parametric-design`
 - **License**: new and modified work in this repository is under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE); upstream [summersummer-liu/dsh-su](https://github.com/summersummer-liu/dsh-su) code remains under MIT, with its notice and full license in [LICENSES/dsh-su-MIT.txt](LICENSES/dsh-su-MIT.txt) and scope explanation in [NOTICE.md](NOTICE.md)
 
@@ -43,13 +43,13 @@ Enable **DSHSketchUp2023** after installation. If an older `dsh-su` bundle is in
 
 ### Option B — offline release asset (no Git needed)
 
-Download `dsh-sketchup-2023-1.0.2.tgz` from [Releases](https://github.com/ksmengtian/DSHSketchUp2023/releases), then pass its absolute local path to the DSH plugin installer.
+Download `dsh-sketchup-2023-1.0.3.tgz` from [Releases](https://github.com/ksmengtian/DSHSketchUp2023/releases), then pass its absolute local path to the DSH plugin installer.
 
 ### Requirements
 
 - Windows 10/11
 - SketchUp Pro **2023** (tested with 23.0.367; auto-detects the `zh-CN` template and common install paths)
-- DeepSeek Harness `0.3.0-rc.4` (`engines.dsh: ^0.3.0-rc.4`)
+- DeepSeek Harness `0.4.0-rc.1` (`engines.dsh: ^0.4.0-rc.1`)
 - Node.js ≥ 22.12 (bundled with DSH Desktop)
 
 ## Quick start
@@ -99,4 +99,4 @@ When releasing a new version, update `package.json` `version`, `sketchup/dsh_su_
 
 ## Credits
 
-Based on [summersummer-liu/dsh-su](https://github.com/summersummer-liu/dsh-su) 0.1.1. Upstream code remains MIT-licensed (see [LICENSES/dsh-su-MIT.txt](LICENSES/dsh-su-MIT.txt)); ksmengtian's additions and modifications are under [MITNC-1.0](LICENSE), with scope explained in [NOTICE.md](NOTICE.md). DSHSketchUp2023 1.0.0: renamed bundle/brand, declared DSH 0.3.0-rc.4 compatibility, fixed the `su_ensure`/`su_stop` output schemas for DSH 0.3, added Chinese/English metadata and docs, original icon, Harness tags, tests, examples and release maintenance notes. 1.0.1: clarified the workspace-path and local-port description in the plugin description and README. 1.0.2: updated this project's license to MITNC-1.0 and retained the upstream MIT notice. The internal `dsh_su_bridge` SketchUp extension, `su_*` tool names and `su_kit` kit are retained for drop-in compatibility.
+Based on [summersummer-liu/dsh-su](https://github.com/summersummer-liu/dsh-su) 0.1.1. Upstream code remains MIT-licensed (see [LICENSES/dsh-su-MIT.txt](LICENSES/dsh-su-MIT.txt)); ksmengtian's additions and modifications are under [MITNC-1.0](LICENSE), with scope explained in [NOTICE.md](NOTICE.md). DSHSketchUp2023 1.0.0: renamed bundle/brand, declared DSH 0.3.0-rc.4 compatibility, fixed the `su_ensure`/`su_stop` output schemas for DSH 0.3, added Chinese/English metadata and docs, original icon, Harness tags, tests, examples and release maintenance notes. 1.0.1: clarified the workspace-path and local-port description in the plugin description and README. 1.0.2: updated this project's license to MITNC-1.0 and retained the upstream MIT notice. 1.0.3: declared DSH 0.4.0-rc.1 compatibility and now reads the current Session working directory through `ctx.workingDirectory.get(session)` (with `session.header.cwd` as fallback). The internal `dsh_su_bridge` SketchUp extension, `su_*` tool names and `su_kit` kit are retained for drop-in compatibility.

@@ -2,6 +2,15 @@
 
 本项目版本号从 `1.0.0` 开始独立维护；上游 `dsh-su` 的 0.1.0 / 0.1.1 记录保留在下方。
 
+## 1.0.3 — 2026-12-29
+
+- 适配最新 DeepSeek Harness：当前运行版本 `0.4.0-rc.1`（npm latest 同为 `0.4.0-rc.1`）。旧版 1.0.2 的 `engines.dsh: ^0.3.0-rc.4` 不包含该版本，会被插件管理器以 `incompatible-version` 拒绝加载。
+- 更新 `engines.dsh` 为 `^0.4.0-rc.1`，可选 peer 依赖同步为 `@deepseek-ai/dsh-tools: ^0.4.0-rc.1`、`@deepseek-ai/schemastery: ^3.21.0`。
+- 对照 0.3.0-rc.4 → 0.4.0-rc.1 的官方升级指南及已安装源码：`defineTool` 参数/输出 schema/`render` 内容块、`ctx.tools.register(tool)`、`ctx.skills.register(registration)`、`ToolRunContext.agent/signal` 接口保持兼容。
+- 适配 DSH 0.4 工作区模型：注入 `workingDirectory` 服务，`sessionWorkspace` 优先用 `ctx.workingDirectory.get(session)` 读取当前会话工作区（随工作区/工作树切换），`session.header.cwd` 仅作回退。
+- 更新中文/英文插件说明中的 Harness 兼容版本；插件版本与内置 SketchUp 扩展版本同步升级为 1.0.3。
+- 单元测试、清单/元数据测试及 DSH 0.4.0-rc.1 本机安装实测通过。
+
 ## 1.0.2 — 2026-12-22
 
 - 将本仓库的新增与修改部分更新为 **MIT + NO CLAUDE License（MITNC-1.0）**，全文见 `LICENSE`；`package.json` 的 `license` 字段按 MITNC 官方应用说明改为 `SEE LICENSE IN LICENSE`。

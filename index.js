@@ -3,6 +3,7 @@
 // 由 ksmengtian 维护；基于 summersummer-liu 的 MIT 开源项目 dsh-su 0.1.1 改写。
 // 1.0.1：更新插件说明中的本地端口与连接表述，运行时逻辑不变。
 // 1.0.2：许可更新为 MITNC-1.0（上游 dsh-su 原代码仍为 MIT），运行时逻辑不变。
+// 1.0.3：适配 DeepSeek Harness 0.4.0-rc.1；通过 workingDirectory 服务读取当前会话工作区。
 // ----------------------------------------------------------------------------
 // Provides DSH tools that drive a live SketchUp session over the bundled
 // "DSH Bridge" SketchUp extension (TCP JSON lines, default 127.0.0.1:47311).
@@ -38,7 +39,7 @@ import {
 } from './lib/sketchup-extension.js'
 
 export const name = 'DSHSketchUp2023'
-export const inject = ['tools', 'skills']
+export const inject = ['tools', 'skills', 'workingDirectory']
 
 export const Config = Schema.object({
   sketchupExecutable: Schema.string().default(''),
@@ -102,8 +103,20 @@ function resolveRuntimePaths(config) {
 }
 
 // ---- workspace helpers (same policy as dsh-blender) -------------------------
-function sessionWorkspace(exec) {
-  const cwd = exec?.agent?.session?.header?.cwd
+// DSH 0.4 exposes the current Session working directory through
+// ctx.workingDirectory.get(session). It follows workspace/worktree moves, unlike
+// the original creation directory in session.header.cwd, which remains a fallback.
+function sessionWorkspace(exec, ctx) {
+  const session = exec?.agent?.session
+  let cwd
+  try {
+    if (session && typeof ctx?.workingDirectory?.get === 'function') {
+      cwd = ctx.workingDirectory.get(session)
+    }
+  } catch {
+    cwd = undefined
+  }
+  if (typeof cwd !== 'string' || cwd.trim() === '') cwd = session?.header?.cwd
   return resolve(typeof cwd === 'string' && cwd.trim() !== '' ? cwd : process.cwd())
 }
 
@@ -112,9 +125,9 @@ function isWithin(root, target) {
   return rel === '' || (!rel.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`) && rel !== '..' && !isAbsolute(rel))
 }
 
-async function resolveWorkspacePath(rawPath, exec, config, { mustExist = false, kind = 'path' } = {}) {
+async function resolveWorkspacePath(rawPath, exec, config, { mustExist = false, kind = 'path', ctx } = {}) {
   if (typeof rawPath !== 'string' || rawPath.trim() === '') throw new Error(`${kind} must be a non-empty string`)
-  const workspace = sessionWorkspace(exec)
+  const workspace = sessionWorkspace(exec, ctx)
   const target = resolve(isAbsolute(rawPath) ? rawPath : join(workspace, rawPath))
   if (config.restrictToWorkspace && !isWithin(workspace, target)) {
     throw new Error(`${kind} must stay inside the dsh session workspace: ${workspace}`)
@@ -272,7 +285,7 @@ function registerSkills(ctx, config) {
 }
 
 // ---- tool factory -----------------------------------------------------------
-function createTools(config) {
+function createTools(config, ctx) {
   const tools = []
 
   tools.push(defineTool({
@@ -332,7 +345,7 @@ function createTools(config) {
         },
         extension: await extensionState(config),
         hint,
-        workspaceRoot: sessionWorkspace(exec),
+        workspaceRoot: sessionWorkspace(exec, ctx),
       }
     },
   }))
@@ -412,7 +425,7 @@ function createTools(config) {
         installExtension: args.install_extension !== false,
         launch: args.launch !== false,
       })
-      return { ...session, workspaceRoot: sessionWorkspace(exec) }
+      return { ...session, workspaceRoot: sessionWorkspace(exec, ctx) }
     },
   }))
 
@@ -438,7 +451,7 @@ function createTools(config) {
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
-      const script = await resolveWorkspacePath(args.script, exec, config, { mustExist: true, kind: 'script' })
+      const script = await resolveWorkspacePath(args.script, exec, config, { mustExist: true, kind: 'script', ctx })
       if (extname(script).toLowerCase() !== '.rb') throw new Error('script must end in .rb')
       const client = makeClient(config)
       const response = await client.run(script, args.args ?? {}, {
@@ -504,7 +517,7 @@ function createTools(config) {
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
-      const target = await resolveWorkspacePath(args.output_path, exec, config, { kind: 'output_path' })
+      const target = await resolveWorkspacePath(args.output_path, exec, config, { kind: 'output_path', ctx })
       if (extname(target).toLowerCase() !== '.skp') throw new Error('output_path must end in .skp')
       await assertWritableTarget(target, args.allow_overwrite === true, 'output_path')
       const client = makeClient(config)
@@ -544,7 +557,7 @@ function createTools(config) {
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
-      const target = await resolveWorkspacePath(args.output_path, exec, config, { kind: 'output_path' })
+      const target = await resolveWorkspacePath(args.output_path, exec, config, { kind: 'output_path', ctx })
       if (!['.png', '.jpg', '.jpeg'].includes(extname(target).toLowerCase())) {
         throw new Error('output_path must end in .png, .jpg or .jpeg')
       }
@@ -592,7 +605,7 @@ function createTools(config) {
 export function apply(ctx, config) {
   assertConfig(config)
   registerSkills(ctx, config)
-  for (const tool of createTools(config)) ctx.tools.register(tool)
+  for (const tool of createTools(config, ctx)) ctx.tools.register(tool)
 }
 
 export const internals = {

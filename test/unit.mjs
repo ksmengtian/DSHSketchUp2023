@@ -78,7 +78,7 @@ try {
   const plugin = await import(`../index.js?unit=${Date.now()}`)
 
   assert.equal(plugin.name, 'DSHSketchUp2023')
-  assert.deepEqual(plugin.inject, ['tools', 'skills'])
+  assert.deepEqual(plugin.inject, ['tools', 'skills', 'workingDirectory'])
   assert.equal(typeof plugin.apply, 'function')
   assert.equal(typeof plugin.Config, 'object')
 
@@ -87,6 +87,7 @@ try {
   const ctx = {
     tools: { register(tool) { tools.push(tool) } },
     skills: { register(skill) { skills.push(skill) } },
+    workingDirectory: { get(session) { return session.header.cwd } },
   }
   plugin.apply(ctx, CONFIG)
 
@@ -116,6 +117,13 @@ try {
   assert.equal(isWithin(ws, resolve(ws, 'nested', 'file.skp')), true)
   assert.equal(isWithin(ws, resolve(ws, '..', 'outside.skp')), false)
   assert.equal(sessionWorkspace({ agent: { session: { header: { cwd: ws } } } }), ws)
+  // DSH 0.4 workingDirectory service wins over the original creation directory;
+  // if it is unavailable, session.header.cwd remains the fallback.
+  const moved = resolve('C:\\moved-workspace')
+  const liveCtx = { workingDirectory: { get() { return moved } } }
+  assert.equal(sessionWorkspace({ agent: { session: { header: { cwd: ws } } } }, liveCtx), moved)
+  const failingCtx = { workingDirectory: { get() { throw new Error('unavailable') } } }
+  assert.equal(sessionWorkspace({ agent: { session: { header: { cwd: ws } } } }, failingCtx), ws)
 
   // extension metadata (no install side effects)
   const ext = await extensionState({ pluginsDirectory: resolve('C:\\definitely-missing-plugins-dir') })
