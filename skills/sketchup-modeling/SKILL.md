@@ -15,7 +15,7 @@ SketchUp stays open as a warm process; every task is one bridge round-trip. Neve
    - If SketchUp is already open *without* the bridge, restart it so the extension loads (or let `su_ensure` start a second instance).
 3. Do the work with `su_run` (multi-step Ruby script) or `su_eval` (quick inspection).
 4. Prove it visually with `su_capture` + `read_image`.
-5. Save with `su_save`; run a read-back check (reopen in a fresh instance or re-inspect counts/bbox) before claiming success.
+5. Save with `su_save`; run a read-back check using `su_status` (both direct and deep counts) and either re-inspect counts/bbox or reopen with `su_open` before claiming success.
 
 ## Tools
 
@@ -27,7 +27,8 @@ SketchUp stays open as a warm process; every task is one bridge round-trip. Neve
 | `su_run` | run a `.rb` task script inside SketchUp; returns `$dsh_result` |
 | `su_eval` | evaluate a Ruby snippet; returns `$dsh_result` |
 | `su_save` | save the active document as `.skp` (workspace-restricted) |
-| `su_capture` | write a viewport PNG (workspace-restricted) |
+| `su_open` | safely open/reload a workspace `.skp`; a dirty model is parked to a recovery copy before opening; omit `path` to reload current file |
+| `su_capture` | write a viewport PNG (workspace-restricted); restores the previous camera by default and accepts an optional camera |
 | `su_stop` | quit the bridge-owning SketchUp session |
 
 Task scripts run inside SketchUp (Ruby 2.7) and can use the bundled metric kit:
@@ -58,7 +59,8 @@ sanity_bounds! deep_counts`.
 - Avoid intersecting primitives (posts through glass, bands through fascia): overlap forces face splitting. Keep parts non-intersecting.
 - Split large builds into per-floor / per-part subgroups; a single huge group degrades to O(n²).
 - `entities.clear!` (with `!`), not `clear`.
-- `model.modified=` does not exist; `cmd_quit` auto-saves to the bridge data folder to avoid modal prompts.
+- `model.modified=` does not exist. A native save prompt on `Sketchup.open_file` blocks the bridge; **never call `Sketchup.open_file` from `su_eval` while the model is dirty**. Use `su_open` (or save first).
+- `cmd_quit` and `su_open` park modified documents under `%LOCALAPPDATA%/dsh-su/tmp` to avoid modal prompts. `su_open` returns `recoveryPath` when it did so; keep or inspect that file before discarding it.
 - `add_arc(center, xaxis, NORMAL, radius, a0, a1, segs)` — the third argument is the plane normal (pass `Z_AXIS` for XY).
 - `add_3d_text` sizes are in **inches**, and `A * B` transformation means apply B first.
 - `Geom::Vector3d` does not support `vector * scalar`; compute components.
@@ -66,9 +68,12 @@ sanity_bounds! deep_counts`.
 - Task scripts are pre-compiled by the server: a `SyntaxError` comes back immediately instead of hanging.
 - Dense tiny geometry + black edges reads as a black blob at distance — hide edges on glass/louvres: `k.edge_hide!(group, material_names: ['MAT-Glass-Clear'])`.
 - Two SketchUp instances: only one can own port 47311. `su_ensure` reuses the bridge if present; otherwise it may launch a new instance.
+- `su_capture` defaults to `zoom:true` for backward compatibility but `restore_view:true` restores the pre-capture camera afterwards. With `camera` supplied (coordinates in **metres**), `zoom` defaults to false; `camera` and `zoom:true` are mutually exclusive. Use `restore_view:false` only when you intend to keep the new camera, and plan to restore the user's view.
+- `su_status` reports both `counts_direct` (top-level only) and `counts_deep` (recursive through groups/components). Use deep counts for inventory; the flat legacy fields remain top-level.
+- A bridge timeout may mean a modal dialog or a long synchronous Ruby task. Inspect the SketchUp window; prefer `su_open` for reloads and split long jobs into smaller `su_run` calls.
 
 ## Deliverable conventions
 
 - One clear `.skp` deliverable inside the workspace; keep helper scripts under a project folder (e.g. `su-work/<project>/tasks/`).
-- Before delivery: read-back validation (`su_run` a validation script or reopen the saved file), `su_capture` + `read_image`, and report dimensions / counts / bbox in the final answer.
+- Before delivery: read-back validation (`su_run` a validation script or `su_open` the saved file), `su_capture` + `read_image`, and report dimensions, direct/deep counts and bbox in the final answer. Default to `restore_view:true` so QA screenshots do not leave the user's view changed.
 - Parameterise task scripts with `$ARGS` (`su_run` `args`) so the model can be re-generated or varied without rewriting code.

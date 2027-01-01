@@ -10,7 +10,7 @@ const pkg = readJson('package.json')
 
 // Package identity and Harness compatibility.
 assert.equal(pkg.name, 'dsh-sketchup-2023')
-assert.equal(pkg.version, '1.0.3')
+assert.equal(pkg.version, '1.0.4')
 assert.equal(pkg.engines?.dsh, '^0.4.0-rc.1')
 assert.equal(pkg.engines?.node, '>=22.12.0')
 assert.equal(pkg.peerDependencies?.['@deepseek-ai/dsh-tools'], '^0.4.0-rc.1')
@@ -22,6 +22,7 @@ for (const keyword of ['dsh-plugin', 'deepseek-harness', 'dsh', 'harness', 'sket
 }
 assert.equal(pkg.repository?.url, 'git+https://github.com/ksmengtian/DSHSketchUp2023.git')
 assert.equal(pkg.license, 'SEE LICENSE IN LICENSE')
+assert.ok(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8').includes('## 1.0.4'), 'changelog has 1.0.4 section')
 
 // Exports used by DSH to display metadata, details, icon and patch without loading runtime code.
 assert.equal(pkg.exports['.'], './index.js')

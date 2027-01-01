@@ -9,6 +9,7 @@ Run from the plugin package root:  python scripts/build-artifacts.py
 """
 import hashlib
 import json
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -19,6 +20,7 @@ DIST.mkdir(exist_ok=True)
 
 RBZ = DIST / f"dsh-sketchup-2023-sketchup-{VERSION}.rbz"
 ZIP = DIST / f"dsh-sketchup-2023-{VERSION}.zip"
+TGZ = DIST / f"dsh-sketchup-2023-{VERSION}.tgz"
 
 
 def sha256(path: Path) -> str:
@@ -53,8 +55,22 @@ with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as zf:
             if file.is_file():
                 zf.write(file, file.relative_to(PKG))
 
+# --- DSH plugin package as an npm-compatible tarball (.tgz) -------------------
+# Keep the same allow-list as the ZIP. The `package/` prefix is what npm/pnpm
+# and the DSH plugin installer expect.
+with tarfile.open(TGZ, "w:gz") as tf:
+    for name in INCLUDE:
+        path = PKG / name
+        if path.is_file():
+            tf.add(path, arcname=f"package/{name}")
+    for dirname in INCLUDE_DIRS:
+        for file in sorted((PKG / dirname).rglob("*")):
+            if file.is_file():
+                tf.add(file, arcname=f"package/{file.relative_to(PKG).as_posix()}")
+
 print(json.dumps({
     "version": VERSION,
     "rbz": {"path": str(RBZ), "bytes": RBZ.stat().st_size, "sha256": sha256(RBZ)},
     "pluginZip": {"path": str(ZIP), "bytes": ZIP.stat().st_size, "sha256": sha256(ZIP)},
+    "pluginTarball": {"path": str(TGZ), "bytes": TGZ.stat().st_size, "sha256": sha256(TGZ)},
 }, indent=2))

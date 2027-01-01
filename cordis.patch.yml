@@ -1,4 +1,4 @@
-# DSHSketchUp2023 插件注册（DeepSeek Harness 0.4.0-rc.1）
+# DSHSketchUp2023 插件注册（DeepSeek Harness 0.4.0-rc.1 及以上）
 #
 # 默认自动探测 SketchUp 2023 的安装路径和中文模板。
 # 如果您的 SketchUp 装在别的位置，可在 DSH 配置目录（profile）的 cordis.patch.yml

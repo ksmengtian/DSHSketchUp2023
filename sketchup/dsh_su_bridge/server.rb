@@ -13,7 +13,7 @@
 #   response: {"id":"a1","ok":true,"result":{...}}
 #             {"id":"a1","ok":false,"error":"...","backtrace":[...]}
 #
-# Commands: ping info setup run eval save capture open new quit
+# Commands: ping info setup run eval save capture open reload new quit
 # ============================================================================
 begin
   require 'socket'
@@ -230,6 +230,7 @@ module DSH
 
         ents = m.entities
         counts = count_types(ents)
+        deep = deep_counts(ents)
         bb = m.bounds
         empty = ents.size.zero?
         base['model'] = {
@@ -243,6 +244,10 @@ module DSH
           'groups' => counts[:groups],
           'components' => counts[:components],
           'images' => counts[:images],
+          # `edges/faces/groups/...` above are DIRECT children only (kept for
+          # backwards compatibility). These explicit maps make the scope clear.
+          'counts_direct' => counts,
+          'counts_deep' => deep,
           'materials' => m.materials.size,
           'tags' => m.layers.size,
           'bounds_m' => empty ? nil : {
@@ -267,6 +272,31 @@ module DSH
           when Sketchup::Group     then c[:groups] += 1
           when Sketchup::ComponentInstance then c[:components] += 1
           when Sketchup::Image     then c[:images] += 1
+          end
+        end
+        c
+      end
+
+      # Recursive counts, including geometry inside Group and ComponentInstance
+      # children. Direct counts above intentionally remain available unchanged.
+      def deep_counts(ents, depth = 0, acc = nil)
+        c = acc || { edges: 0, faces: 0, groups: 0, components: 0, images: 0 }
+        return c if depth > 64
+        ents.each do |e|
+          case e
+          when Sketchup::Edge      then c[:edges] += 1
+          when Sketchup::Face      then c[:faces] += 1
+          when Sketchup::Image     then c[:images] += 1
+          when Sketchup::Group
+            c[:groups] += 1
+            deep_counts(e.entities, depth + 1, c)
+          when Sketchup::ComponentInstance
+            c[:components] += 1
+            begin
+              deep_counts(e.definition.entities, depth + 1, c)
+            rescue Exception
+              # A malformed/unloaded definition must not break status.
+            end
           end
         end
         c
@@ -361,32 +391,107 @@ module DSH
         raise 'capture needs an absolute png path' if path.empty?
         width  = (req['width'] || 1280).to_i
         height = (req['height'] || 800).to_i
+        raise 'capture width and height must be positive' if width <= 0 || height <= 0
         FileUtils.mkdir_p(File.dirname(path))
         view = m.active_view
-        if req['zoom'] != false
-          begin
+        old_state = camera_state(view.camera)
+        has_camera = req['camera'].is_a?(Hash)
+        if req.key?('camera') && !req['camera'].nil? && !has_camera
+          raise 'camera must be an object when supplied'
+        end
+        # Backwards-compatible default: zoom_extents when no explicit camera is
+        # supplied. A camera spec replaces zoom; passing both zoom=true and a
+        # camera is ambiguous and therefore rejected.
+        zoom = if req.key?('zoom')
+                 req['zoom'] != false
+               else
+                 !has_camera
+               end
+        if has_camera && zoom
+          raise 'camera cannot be combined with zoom=true'
+        end
+
+        changed = has_camera || zoom
+        restore_requested = req['restore_view'] != false
+        restored = false
+        begin
+          if has_camera
+            view.camera = camera_from_spec(req['camera'], width, height)
+            view.invalidate rescue nil
+            sleep(0.2)
+          elsif zoom
             view.zoom_extents
-          rescue => e
-            log("zoom_extents failed: #{e.class}: #{e.message}")
+            view.invalidate rescue nil
+            sleep(0.2)
+          else
+            view.invalidate rescue nil
+            sleep(0.05)
+          end
+          ok = view.write_image(path, width, height, true, 0.9)
+        ensure
+          if changed && restore_requested
+            view.camera = camera_from_state(old_state)
+            view.invalidate rescue nil
+            restored = true
           end
         end
-        view.invalidate rescue nil
-        sleep(0.2)
-        ok = view.write_image(path, width, height, true, 0.9)
         {
           'path' => path, 'written' => ok,
           'exists' => File.file?(path),
           'bytes' => (File.size(path) rescue 0),
-          'width' => width, 'height' => height
+          'width' => width, 'height' => height,
+          'zoom' => zoom,
+          'camera_applied' => has_camera,
+          'view_restored' => restored,
+          'camera_restore_requested' => restore_requested
         }
       end
 
       def cmd_open(req)
+        m = Sketchup.active_model
         path = req['path'].to_s
+        path = m.path.to_s if path.empty? && m
+        raise 'open needs a .skp path when the active model has not been saved' if path.empty?
         raise "file not found: #{path}" unless File.file?(path)
         raise 'Sketchup.open_file not available' unless Sketchup.respond_to?(:open_file)
-        Sketchup.open_file(path)
-        { 'path' => path, 'title' => (Sketchup.active_model.title rescue nil) }
+
+        mode = (req['on_modified'] || 'autosave').to_s
+        unless %w[autosave error].include?(mode)
+          raise "on_modified must be 'autosave' or 'error' (got #{mode.inspect})"
+        end
+
+        previous = {
+          'title' => (m.title rescue nil),
+          'path' => (m.path rescue nil),
+          'modified' => (m.modified? rescue false)
+        }
+        recovery = nil
+        if m && m.modified?
+          if mode == 'error'
+            raise 'active model has unsaved changes; save it first or retry with on_modified=autosave to park a recovery copy'
+          end
+          dir = File.join(TMP, 'recovery')
+          FileUtils.mkdir_p(dir)
+          recovery = File.join(dir, "open_recovery_#{Time.now.strftime('%Y%m%d_%H%M%S_%L')}.skp")
+          saved = m.save(recovery)
+          unless saved && File.file?(recovery)
+            raise "could not park the modified document before opening: #{recovery}"
+          end
+          log("open: parked modified model at #{recovery}")
+        end
+
+        opened = Sketchup.open_file(path)
+        raise "Sketchup.open_file failed for #{path}" unless opened
+        fresh = Sketchup.active_model
+        {
+          'opened' => true,
+          'path' => path,
+          'title' => (fresh.title rescue nil),
+          'modified' => (fresh.modified? rescue false),
+          'previous' => previous,
+          'on_modified' => mode,
+          'recovery_path' => recovery
+        }
       end
 
       def cmd_new
@@ -442,6 +547,78 @@ module DSH
 
       def pt_m(pt)
         [pt.x * IN2M, pt.y * IN2M, pt.z * IN2M].map { |v| v.round(6) }
+      end
+
+      # ---- camera helpers (used by capture; values kept in SketchUp inches) --
+      def camera_state(cam)
+        {
+          eye: cam.eye.to_a,
+          target: cam.target.to_a,
+          up: cam.up.to_a,
+          perspective: cam.perspective?,
+          fov: cam.fov,
+          height: cam.height,
+          aspect_ratio: cam.aspect_ratio
+        }
+      end
+
+      def camera_from_state(st)
+        cam = Sketchup::Camera.new(
+          Geom::Point3d.new(st[:eye]),
+          Geom::Point3d.new(st[:target]),
+          Geom::Vector3d.new(st[:up]),
+          st[:perspective],
+          st[:fov]
+        )
+        begin
+          cam.aspect_ratio = st[:aspect_ratio]
+        rescue Exception
+        end
+        begin
+          cam.height = st[:height]
+        rescue Exception
+        end
+        begin
+          cam.fov = st[:fov] if st[:perspective]
+        rescue Exception
+        end
+        cam
+      end
+
+      def camera_point_from_m(value, field)
+        unless value.is_a?(Array) && value.length == 3 && value.all? { |v| v.is_a?(Numeric) && v.to_f.finite? }
+          raise "#{field} must be [x,y,z] in metres"
+        end
+        Geom::Point3d.new(value.map { |v| v.to_f / IN2M })
+      end
+
+      def camera_from_spec(spec, width, height)
+        raise 'camera.eye_m and camera.target_m are required' unless spec.key?('eye_m') && spec.key?('target_m')
+        eye = camera_point_from_m(spec['eye_m'], 'camera.eye_m')
+        target = camera_point_from_m(spec['target_m'], 'camera.target_m')
+        raise 'camera.eye_m and camera.target_m must differ' if eye.distance(target) < 1.0e-9
+        up_raw = spec.key?('up') ? spec['up'] : [0, 0, 1]
+        unless up_raw.is_a?(Array) && up_raw.length == 3 && up_raw.all? { |v| v.is_a?(Numeric) }
+          raise 'camera.up must be [x,y,z]'
+        end
+        up = Geom::Vector3d.new(up_raw.map { |v| v.to_f })
+        raise 'camera.up must not be zero-length' if up.length < 1.0e-9
+
+        perspective = spec.key?('perspective') ? spec['perspective'] != false : true
+        if perspective
+          fov = (spec.key?('fov_deg') ? spec['fov_deg'] : 35.0).to_f
+          raise 'camera.fov_deg must be between 1 and 179' unless fov > 1.0 && fov < 179.0
+          cam = Sketchup::Camera.new(eye, target, up, true, fov)
+          cam.fov = fov
+        else
+          raise 'camera.ortho_height_m is required when camera.perspective=false' unless spec.key?('ortho_height_m')
+          ortho_height = spec['ortho_height_m'].to_f
+          raise 'camera.ortho_height_m must be positive' unless ortho_height.finite? && ortho_height > 0.0
+          cam = Sketchup::Camera.new(eye, target, up, false)
+          cam.height = ortho_height / IN2M
+        end
+        cam.aspect_ratio = width.to_f / height.to_f
+        cam
       end
 
       def json_safe(obj, depth = 0)

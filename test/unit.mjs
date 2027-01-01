@@ -55,6 +55,7 @@ const EXPECTED_TOOLS = [
   'su_run',
   'su_eval',
   'su_save',
+  'su_open',
   'su_capture',
   'su_stop',
 ]
@@ -103,6 +104,14 @@ try {
     assert.equal(parts[0].type, 'text')
     assert.deepEqual(JSON.parse(parts[0].text), { ok: true })
   }
+  const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]))
+  assert.equal(byName.su_capture.parameters.restore_view.type, 'boolean')
+  assert.equal(byName.su_capture.parameters.camera.type, 'json')
+  assert.equal(byName.su_open.parameters.on_modified.type, 'string')
+  assert.deepEqual(
+    Object.keys(byName.su_open.output.schema.properties).sort(),
+    ['modified', 'modifiedBefore', 'onModified', 'opened', 'path', 'recoveryPath', 'reloaded', 'title'],
+  )
 
   assert.equal(skills.length, 1, 'one bundled skill')
   assert.equal(skills[0].name, 'sketchup-modeling')

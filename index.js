@@ -4,12 +4,13 @@
 // 1.0.1：更新插件说明中的本地端口与连接表述，运行时逻辑不变。
 // 1.0.2：许可更新为 MITNC-1.0（上游 dsh-su 原代码仍为 MIT），运行时逻辑不变。
 // 1.0.3：适配 DeepSeek Harness 0.4.0-rc.1；通过 workingDirectory 服务读取当前会话工作区。
+// 1.0.4：新增安全 su_open；su_capture 可恢复原视角并接受相机；su_status 增加递归统计。
 // ----------------------------------------------------------------------------
 // Provides DSH tools that drive a live SketchUp session over the bundled
 // "DSH Bridge" SketchUp extension (TCP JSON lines, default 127.0.0.1:47311).
 //
 // Tools: su_status, su_install_extension, su_ensure, su_run, su_eval,
-//        su_save, su_capture, su_stop
+//        su_save, su_open, su_capture, su_stop
 // Skill: sketchup-modeling (bundled)
 // ============================================================================
 import { existsSync, readFileSync } from 'node:fs'
@@ -532,13 +533,83 @@ function createTools(config, ctx) {
   }))
 
   tools.push(defineTool({
+    name: 'su_open',
+    description:
+      'Safely open a saved .skp inside the session workspace, or reload the current file when path is omitted. ' +
+      'If the active model has unsaved changes, a recovery copy is parked under the bridge temp folder before opening, ' +
+      'so SketchUp never stops on its native "save changes?" modal. Use this instead of calling Sketchup.open_file from su_eval on a dirty model.',
+    parameters: {
+      path: { type: 'string', description: 'Optional .skp path inside the session workspace. Omit to reopen the current model file.' },
+      on_modified: { type: 'string', description: '"autosave" (default) parks a recovery copy when the active model is modified; "error" refuses to open instead.' },
+      timeout_ms: { type: 'integer', description: 'Bridge timeout in milliseconds.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          opened: { type: 'boolean', required: true },
+          path: { type: 'string', required: true },
+          title: { type: 'string', required: true },
+          modified: { type: 'boolean', required: true },
+          reloaded: { type: 'boolean', required: true },
+          modifiedBefore: { type: 'boolean', required: true },
+          onModified: { type: 'string', required: true },
+          recoveryPath: { type: 'json', required: true },
+        },
+      },
+      render: (_args, value) => renderJson(value),
+    },
+    isConcurrencySafe: () => false,
+    async execute(args, exec) {
+      const client = makeClient(config)
+      const onModified = args.on_modified ?? 'autosave'
+      if (onModified !== 'autosave' && onModified !== 'error') {
+        throw new Error('on_modified must be "autosave" or "error"')
+      }
+      const infoBefore = await client.info()
+      const currentPath = infoBefore?.model?.path || ''
+      let target
+      if (typeof args.path === 'string' && args.path.trim() !== '') {
+        target = await resolveWorkspacePath(args.path, exec, config, { mustExist: true, kind: 'path', ctx })
+      } else {
+        if (!currentPath) throw new Error('the active SketchUp model is not saved; pass path to a .skp inside the workspace')
+        target = await resolveWorkspacePath(currentPath, exec, config, { mustExist: true, kind: 'path', ctx })
+      }
+      if (extname(target).toLowerCase() !== '.skp') throw new Error('path must end in .skp')
+      const modifiedBefore = infoBefore?.model?.modified === true
+      const reloaded = currentPath !== '' && resolve(currentPath).toLowerCase() === target.toLowerCase()
+      const result = await client.open(target, { onModified, timeoutMs: args.timeout_ms ?? config.timeoutMs })
+      return {
+        opened: result.opened === true,
+        path: target,
+        title: typeof result.title === 'string' ? result.title : '',
+        modified: result.modified === true,
+        reloaded,
+        modifiedBefore,
+        onModified,
+        recoveryPath: result.recovery_path ?? null,
+      }
+    },
+  }))
+
+  tools.push(defineTool({
     name: 'su_capture',
-    description: 'Write a PNG screenshot of the active SketchUp viewport. Call read_image on imagePath afterwards to actually inspect the result.',
+    description:
+      'Write a PNG screenshot of the active SketchUp viewport. Call read_image on imagePath afterwards to actually inspect the result. ' +
+      'By default the pre-capture view is restored; an optional explicit camera can be used instead of zoom_extents.',
     parameters: {
       output_path: { type: 'string', required: true, description: 'New .png path inside the workspace.' },
       width: { type: 'integer', description: 'Image width in pixels; defaults to 1600.' },
       height: { type: 'integer', description: 'Image height in pixels; defaults to 1100.' },
-      zoom: { type: 'boolean', description: 'Zoom-extents before capture. Defaults to true.' },
+      zoom: { type: 'boolean', description: 'Zoom-extents before capture. Defaults to true when no camera is supplied; must be false/omitted with camera.' },
+      restore_view: { type: 'boolean', description: 'Restore the pre-capture camera after writing the image. Defaults to true.' },
+      camera: {
+        type: 'json',
+        description:
+          'Optional camera in metres: {eye_m:[x,y,z], target_m:[x,y,z], up?:[x,y,z], perspective?:true, ' +
+          'fov_deg?:35} or {perspective:false, ortho_height_m:number}. Coordinates use the current model axes.',
+      },
       allow_overwrite: { type: 'boolean', description: 'Allow replacing an existing image. Defaults to false.' },
       timeout_ms: { type: 'integer', description: 'Bridge timeout in milliseconds.' },
     },
@@ -551,6 +622,9 @@ function createTools(config, ctx) {
           bytes: { type: 'integer', required: true },
           width: { type: 'integer', required: true },
           height: { type: 'integer', required: true },
+          zoomed: { type: 'boolean', required: true },
+          cameraApplied: { type: 'boolean', required: true },
+          viewRestored: { type: 'boolean', required: true },
         },
       },
       render: (_args, value) => renderJson(value),
@@ -565,9 +639,27 @@ function createTools(config, ctx) {
       const client = makeClient(config)
       const width = args.width ?? 1600
       const height = args.height ?? 1100
-      await client.capture(target, { width, height, zoom: args.zoom !== false, timeoutMs: args.timeout_ms ?? config.timeoutMs })
+      const camera = args.camera ?? null
+      const zoom = args.zoom === undefined ? camera === null : args.zoom === true
+      if (camera !== null && zoom) throw new Error('camera cannot be combined with zoom=true')
+      const response = await client.capture(target, {
+        width,
+        height,
+        zoom,
+        restoreView: args.restore_view !== false,
+        camera,
+        timeoutMs: args.timeout_ms ?? config.timeoutMs,
+      })
       const info = await stat(target).catch(() => null)
-      return { imagePath: target, bytes: info?.size ?? 0, width, height }
+      return {
+        imagePath: target,
+        bytes: info?.size ?? 0,
+        width,
+        height,
+        zoomed: response.zoom === true,
+        cameraApplied: response.camera_applied === true,
+        viewRestored: response.view_restored === true,
+      }
     },
   }))
 
